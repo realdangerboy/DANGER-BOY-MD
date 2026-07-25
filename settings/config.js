@@ -29,7 +29,7 @@ const config = {
         title: "DANGER-BOY-MD",
         packname: 'DANGER-BOY-MD',
         description: "DANGER-BOY-MD | WhatsApp Bot",
-        author: 'https://www.github.com/DANGER-BOY-MD',
+        author: 'https://www.github.com/realdangerboy',
         footer: "ᴅᴀɴɢᴇʀ ʙᴏʏ ᴍᴅ"
     },
     newsletter: {
@@ -54,7 +54,7 @@ const config = {
     // menu audio: sent as a PTT voice note after the menu
     menuAudioUrl: "https://files.catbox.moe/4jnqa9.mp3",
     // list: separate image/audio for the .list command (independent of menu's)
-    listImageUrl: "https://ibb.co/Y7k70C2H",   // image URL for .list (uses local thumbnail/image.jpg if empty)
+    listImageUrl: "https://i.ibb.co/F4nZqMbd/file-00000000de3081fbb9b8f0f70e2053a1.png",   // image URL for .list (uses local thumbnail/image.jpg if empty)
     listAudioUrl: "https://files.catbox.moe/f1jsln.mp3"    // PTT voice note sent after .list (skipped if empty)
 }
 

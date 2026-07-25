@@ -6,7 +6,7 @@ const config = {
     owner: "-",
     botNumber: "",
     setPair: "DANGERBOY",
-    thumbUrl: "https://i.ibb.co/CK9vMHDw/file-00000000882071fdacabf123e6ae592e.png",
+    thumbUrl: "https://i.ibb.co/vC1zfGB9/file-000000004c5481fbb44d8818c8fd1a40.png",
     session: "sessions",
     status: {
         public: true,
@@ -50,7 +50,7 @@ const config = {
     // menu: set ONE of these — gif/video takes priority over image
     menuGifUrl:   "",   // .gif or video URL → sent as gif/video with caption
     menuVideoUrl: "",   // mp4 URL → sent as video with caption
-    menuImageUrl: "https://i.ibb.co/TBygxmLH/temp.jpg",   // fallback image URL (uses local thumbnail/image.jpg if empty)
+    menuImageUrl: "https://files.catbox.moe/o964aa.png",   // fallback image URL (uses local thumbnail/image.jpg if empty)
     // menu audio: sent as a PTT voice note after the menu
     menuAudioUrl: "https://files.catbox.moe/4jnqa9.mp3",
     // list: separate image/audio for the .list command (independent of menu's)

@@ -54,7 +54,7 @@ const config = {
     // menu audio: sent as a PTT voice note after the menu
     menuAudioUrl: "https://files.catbox.moe/4jnqa9.mp3",
     // list: separate image/audio for the .list command (independent of menu's)
-    listImageUrl: "https://i.ibb.co/TBygxmLH/temp.jpg",   // image URL for .list (uses local thumbnail/image.jpg if empty)
+    listImageUrl: "https://ibb.co/Y7k70C2H",   // image URL for .list (uses local thumbnail/image.jpg if empty)
     listAudioUrl: "https://files.catbox.moe/f1jsln.mp3"    // PTT voice note sent after .list (skipped if empty)
 }
 

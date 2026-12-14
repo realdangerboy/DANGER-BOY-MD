@@ -1,12 +1,12 @@
-# v1.2.0
+# v1.0.0
 
 ## New
 - TikTok downloader (.tiktok)
-- Welcome message mein group ka naam
+- Welcome Added ✅ 
 
 ## Fixed
 - Antilink bypass theek kiya
-- .play dobara chal gaya
+- .play not working 
 
 ## Other
-- Menu ka naya design
+- Menu new design 

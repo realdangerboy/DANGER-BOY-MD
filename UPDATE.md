@@ -1,12 +1,12 @@
 # v1.0.0
 
 ## New
-- TikTok downloader (.tiktok)
+- TikTok downloader
 - Welcome Added ✅ 
 
 ## Fixed
-- Antilink bypass theek kiya
-- .play not working 
+- Antilink fixed 
+- .play fixed done
 
 ## Other
 - Menu new design 

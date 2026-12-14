@@ -27,10 +27,6 @@ const config = {
   // ─── Folders ───────────────────────────────────────────────
   sessionDir: './session',
   dataDir: './data',
-
-  // ─── Links & artwork ───────────────────────────────────────
-  ownerUrl: 'https://t.me/dangerboy_official',
-  connectedImage: 'https://i.ibb.co/gMnzK6Wv/file-00000000973481f5a9c7de038183683a.png',
 }
 
 export default config

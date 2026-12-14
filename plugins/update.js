@@ -1,16 +1,19 @@
 // ═══════════════════════════════════════════════════════════════
 //   .checkupdate — what is new / fixed (from UPDATE.md in your repo) + which files changed
-//   .update      — download the new and changed files, keep a backup, install packages, restart
-//   .update rollback — put the previous files back
+//   .update      — make the bot folder the same as the repo, then restart
 //
-//   You write the news yourself in a file called UPDATE.md in the repo (see the example at the end):
+//   The repo is the truth: new and changed files are downloaded, and files that are no longer
+//   in the repo are deleted from the server. The version number is only shown — an update runs
+//   whenever any file differs.
+//   Never touched: .env, node_modules, .git, the session folder, the data folder (your settings,
+//   like antilink, stay), and plugins/update.js itself is never deleted.
+//
+//   Your news goes in a file called UPDATE.md in the repo:
 //       # v1.2.0
 //       ## New
 //       - TikTok downloader
 //       ## Fixed
 //       - Antilink bypass
-//   Files are compared by their git hash, so no git and no stored version is needed.
-//   Never touched: .env, node_modules, .git, the session folder, the data folder, UPDATE.md itself.
 // ═══════════════════════════════════════════════════════════════
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -23,7 +26,6 @@ import { smallCaps } from "../lib/utils.js";
 const execFileAsync = promisify(execFile);
 const FOOTER = "⚡ " + smallCaps("powered by danger boy md");
 const SHOW = 12;          // files listed per group
-const KEEP_BACKUPS = 3;
 const DEFAULT_REPO = "realdangerboy/DANGER-BOY-MD";
 const DEFAULT_BRANCH = "main";
 const NOTES_FILE = "UPDATE.md";
@@ -122,9 +124,24 @@ async function compare(config) {
     if (!fs.existsSync(target)) added.push(item);
     else if (!sameFile(fs.readFileSync(target), item.sha)) changed.push(item);
   }
+  // Local files that the repo no longer has. Only inside folders the repo has, plus top-level script files.
+  const remote = new Set((tree.tree || []).filter(item => item.type === "blob").map(item => item.path));
+  const folders = new Set([...remote].filter(file => file.includes("/")).map(file => file.split("/")[0]));
+  const removed = [];
+  if (!tree.truncated && remote.has("index.js")) {   // a repo that looks wrong never causes deletions
+    const walk = dir => {
+      for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+        const file = dir ? dir + "/" + entry.name : entry.name;
+        if (protectedPath(file, config)) continue;
+        if (entry.isDirectory()) { if (dir || folders.has(entry.name)) walk(file); }
+        else if (!remote.has(file) && file !== "plugins/update.js" && file !== NOTES_FILE && (dir || /\.(m?js|cjs)$/.test(file))) removed.push({ path: file });
+      }
+    };
+    walk("");
+  }
   const notes = await fetchNotes(repo, branch, token);
   const commits = notes ? [] : await github("https://api.github.com/repos/" + repo + "/commits?sha=" + encodeURIComponent(branch) + "&per_page=5", token).catch(() => []);
-  return { repo, branch, added, changed, notes, commits, truncated: Boolean(tree.truncated) };
+  return { repo, branch, added, changed, removed, notes, commits, truncated: Boolean(tree.truncated), looksWrong: !remote.has("index.js") };
 }
 
 function list(title, items) {
@@ -161,7 +178,7 @@ async function checkupdate(ctx) {
   } catch (error) {
     return ctx.reply("❌ " + String(error?.message || error).slice(0, 200));
   }
-  const total = result.added.length + result.changed.length;
+  const total = result.added.length + result.changed.length + result.removed.length;
   const current = savedVersion(ctx.config);
   const latest = result.notes?.version || "";
   const lines = [
@@ -174,13 +191,15 @@ async function checkupdate(ctx) {
     ...(total ? noteLines(result.notes) : []),
     ...(total && noteLines(result.notes).length ? ["│"] : []),
     ...list("✨ " + smallCaps("new files"), result.added),
-    ...list("✏️ " + smallCaps("changed files"), result.changed)
+    ...list("✏️ " + smallCaps("changed files"), result.changed),
+    ...list("🗑️ " + smallCaps("removed files"), result.removed)
   ];
   if (total && result.commits.length) {
     lines.push("│", "├ 🕒 " + smallCaps("latest changes"),
       ...result.commits.slice(0, 3).map(c => "│    • " + String(c.commit?.message || "").split("\n")[0].slice(0, 60)));
   }
-  if (total) lines.push("│", "├ ⚠️ your own edits to these files are replaced (a backup is kept)");
+  if (result.looksWrong) lines.push("├ ⚠️ index.js is not in this repo/branch: check UPDATE_REPO and UPDATE_BRANCH");
+  if (total) lines.push("│", "├ ⚠️ the bot folder becomes the same as the repo (your settings in data/ stay)");
   if (result.truncated) lines.push("├ ⚠️ the repository is very large: the list may be incomplete");
   lines.push("│", "└───────────⊷");
   const text = lines.filter((line, i) => !(line === "│" && lines[i - 1] === "│")).join("\n");
@@ -202,33 +221,23 @@ async function download(repo, branch, token, item) {
   return buffer;
 }
 
-function backupRoot(config) {
-  return path.resolve(String(config.dataDir || "data"), "update-backup");
-}
-
-function pruneBackups(dir) {
-  const old = fs.readdirSync(dir).sort().slice(0, -KEEP_BACKUPS);
-  for (const name of old) fs.rmSync(path.join(dir, name), { recursive: true, force: true });
-}
-
 const restartSoon = () => setTimeout(() => process.exit(0), 3000);
 
 async function update(ctx) {
   const p = ctx.config.prefix;
   const { repo, branch, token } = settings();
   if (!repo) return ctx.reply(needsSetup(p));
-  if (String(ctx.args || "").trim().toLowerCase() === "rollback") return rollback(ctx);
-
   let result;
   try {
     result = await compare(ctx.config);
   } catch (error) {
     return ctx.reply("❌ " + String(error?.message || error).slice(0, 200));
   }
+  if (result.looksWrong) return ctx.reply("❌ " + smallCaps("update stopped") + " — index.js is not in " + result.repo + " (" + result.branch + "). Nothing was changed.");
   const files = [...result.added, ...result.changed];
-  if (!files.length) return ctx.reply("🟢 " + smallCaps("already up to date"));
+  if (!files.length && !result.removed.length) return ctx.reply("🟢 " + smallCaps("already up to date"));
 
-  await ctx.reply("⬇️ " + smallCaps("updating") + " " + files.length + " file" + (files.length > 1 ? "s" : "") + "…");
+  await ctx.reply("⬇️ " + smallCaps("updating") + "…");
 
   // 1) download and verify everything first: nothing is written if one file fails
   const downloaded = [];
@@ -241,27 +250,19 @@ async function update(ctx) {
     return ctx.reply("❌ " + smallCaps("update stopped") + " — nothing was changed\n> " + String(error?.message || error).slice(0, 200));
   }
 
-  // 2) backup the old files, then write the new ones
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const folder = path.join(backupRoot(ctx.config), stamp);
-  const manifest = { added: result.added.map(item => item.path), changed: result.changed.map(item => item.path) };
+  // 2) write the new files, delete the removed ones
   try {
-    for (const item of result.changed) {
-      const from = safeTarget(item.path);
-      const to = path.join(folder, "files", item.path);
-      fs.mkdirSync(path.dirname(to), { recursive: true });
-      fs.copyFileSync(from, to);
-    }
-    fs.mkdirSync(folder, { recursive: true });
-    fs.writeFileSync(path.join(folder, "manifest.json"), JSON.stringify(manifest));
     for (const { item, buffer } of downloaded) {
       const target = safeTarget(item.path);
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, buffer);
     }
-    pruneBackups(backupRoot(ctx.config));
+    for (const item of result.removed) {
+      const target = safeTarget(item.path);
+      if (target) fs.rmSync(target, { force: true });
+    }
   } catch (error) {
-    return ctx.reply("❌ " + smallCaps("could not write the files") + "\n> " + String(error?.message || error).slice(0, 200) + "\nTry *" + p + "update rollback*");
+    return ctx.reply("❌ " + smallCaps("could not write the files") + "\n> " + String(error?.message || error).slice(0, 200));
   }
 
   // 3) new packages
@@ -279,38 +280,14 @@ async function update(ctx) {
   await ctx.reply([
     "┌─⊷ ✅ *" + smallCaps("updated") + "*" + (result.notes?.version ? "  " + result.notes.version : ""),
     "│",
-    "├ ✨ " + result.added.length + " new   ✏️ " + result.changed.length + " changed",
+    "├ ✨ " + result.added.length + " new   ✏️ " + result.changed.length + " changed   🗑️ " + result.removed.length + " removed",
     ...noteLines(result.notes),
     packages,
     "├ 🔁 " + smallCaps("restarting now") + "…",
     "│    ↳ if it does not come back, start the bot again",
-    "├ ↩️ " + p + "update rollback  undoes this",
     "│",
     "└───────────⊷"
   ].filter(Boolean).join("\n"));
-  restartSoon();
-}
-
-async function rollback(ctx) {
-  const dir = backupRoot(ctx.config);
-  const last = fs.existsSync(dir) ? fs.readdirSync(dir).sort().at(-1) : "";
-  if (!last) return ctx.reply("No backup found.");
-  const folder = path.join(dir, last);
-  try {
-    const manifest = JSON.parse(fs.readFileSync(path.join(folder, "manifest.json"), "utf8"));
-    for (const file of manifest.changed) {
-      const target = safeTarget(file);
-      if (target) fs.copyFileSync(path.join(folder, "files", file), target);
-    }
-    for (const file of manifest.added) {
-      const target = safeTarget(file);
-      if (target) fs.rmSync(target, { force: true });
-    }
-    fs.rmSync(folder, { recursive: true, force: true });
-  } catch (error) {
-    return ctx.reply("❌ " + String(error?.message || error).slice(0, 200));
-  }
-  await ctx.reply("↩️ " + smallCaps("rolled back") + " — restarting…");
   restartSoon();
 }
 
@@ -323,5 +300,5 @@ const ownerOnly = run => async ctx => {
 
 export default [
   { name: "checkupdate", aliases: ["checkupdates"], category: "Owner", description: "Show what changed in the GitHub repo.", run: ownerOnly(checkupdate) },
-  { name: "update", category: "Owner", description: "Update the bot from the GitHub repo. .update rollback undoes it.", run: ownerOnly(update) }
+  { name: "update", category: "Owner", description: "Make the bot the same as the GitHub repo (new, changed and removed files), then restart.", run: ownerOnly(update) }
 ];

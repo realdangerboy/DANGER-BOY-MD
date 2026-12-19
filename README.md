@@ -17,17 +17,13 @@
 <img src="https://img.shields.io/badge/🍴%20Fork%20Repository-181717?style=for-the-badge&logo=github&logoColor=white">
 </a><br><br>
 
-<a href="https://danger-boy-md-pairing.up.railway.app/">
-<img src="https://img.shields.io/badge/🔑%20Get%20Session%20ID-25D366?style=for-the-badge&logo=whatsapp&logoColor=white">
-</a><br><br>
-
 <a href="https://dashboard.optiklink.com/">
 <img src="https://img.shields.io/badge/🚀%20Deploy%20on-OptikLink-ff3c00?style=for-the-badge&logo=docker&logoColor=white">
 </a></div>---
 
 ✨ Features
 
-- 🌎 English & Español Support
+- 🌎 English Language
 - 🛡️ Group Anti-Link Protection
 - ⚡ Fast & Lightweight
 - 🔌 Plugin System
@@ -41,12 +37,7 @@
 ## 📱 Termux Installation
 
 ```bash
-pkg update && pkg upgrade -y
-pkg install git nodejs ffmpeg imagemagick yarn -y
-git clone https://github.com/realdangerboy/DANGER-BOY-MD.git
-cd DANGER-BOY-MD
-yarn install
-npm start
+Soon
 ```
 
 ---

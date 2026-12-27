@@ -2,11 +2,12 @@
 
 ## New
 - TikTok downloader
-- Welcome Added ✅ 
+- Welcome Added ✅
+- blacklist added for group
 
 ## Fixed
 - Antilink fixed 
-- .play fixed done
+- play
 
 ## Other
 - Menu new design 
